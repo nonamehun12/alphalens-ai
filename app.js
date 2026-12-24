@@ -489,7 +489,10 @@ function initApp() {
   });
 
   document.getElementById("copyMemoBtn").addEventListener("click", () => {
-    navigator.clipboard?.writeText(document.getElementById("aiMemo").innerText);
+    const text = document.getElementById("aiMemo").innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
     showToast("Copied Investment Committee Memo to clipboard");
   });
 
