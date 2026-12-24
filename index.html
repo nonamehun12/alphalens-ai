@@ -3,68 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaLens AI — Quantitative Equity Valuation &amp; Monte Carlo Risk Engine</title>
-  <meta name="description" content="Real-time DCF valuation, 5x5 WACC sensitivity matrix, 1,000-path Monte Carlo GBM risk simulation, and AI factor memo generator." />
+  <title>AlphaLens — Quantitative Equity Valuation &amp; Stochastic Risk Terminal</title>
+  <meta name="description" content="5-year DCF valuation, clickable 5x5 WACC sensitivity matrix, 1,000-path Monte Carlo GBM simulator with terminal distribution histogram, and macro regime stress tester." />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo">αL</div>
+      <img src="logo.svg" alt="AlphaLens logo" class="brand-logo" width="38" height="38" />
       <div>
-        <h1>AlphaLens AI</h1>
-        <p class="subtitle">Quantitative Equity Valuation, Monte Carlo Risk &amp; Multi-Factor Engine</p>
+        <div class="brand-row">
+          <h1>AlphaLens</h1>
+          <span class="ver-pill">Quant Terminal v2.0</span>
+        </div>
+        <p class="subtitle">Intrinsic DCF Valuation, 1,000-Path Monte Carlo GBM &amp; Macro Regime Stress Engine</p>
       </div>
     </div>
     <div class="topbar-actions">
-      <select id="companyPreset" aria-label="Equity preset">
-        <option value="semi">Preset: AI Semiconductor Leader (NVDA-style)</option>
-        <option value="cloud">Preset: Enterprise Cloud Compounder (MSFT-style)</option>
-        <option value="fintech">Preset: Global Payments FinTech (ADYEN-style)</option>
-        <option value="luxury">Preset: European Luxury House (LVMH-style)</option>
+      <select id="companyPreset" aria-label="Equity archetype preset">
+        <option value="semi">AI Semiconductor Leader (NVDA-style)</option>
+        <option value="cloud">Enterprise Cloud Compounder (MSFT-style)</option>
+        <option value="fintech">Global Payments FinTech (ADYEN-style)</option>
+        <option value="luxury">European Luxury House (LVMH-style)</option>
       </select>
-      <button id="rerunMcBtn" class="btn btn-secondary">Re-Run 1,000 Paths</button>
+      <button id="rerunMcBtn" class="btn btn-secondary">Re-Sample 1,000 Paths</button>
       <button id="copyMemoBtn" class="btn btn-secondary">Copy IC Memo</button>
       <button id="exportJsonBtn" class="btn btn-primary">Export Model JSON</button>
     </div>
   </header>
 
   <main class="container">
-    <!-- Top Signal Strip -->
+    <!-- Signal Strip -->
     <section class="metrics-strip">
       <article class="metric-card">
-        <span class="m-label">DCF Intrinsic Value / Share</span>
+        <div class="m-top"><span class="m-label">DCF Intrinsic Value</span><span id="mEvTag" class="meta-tag">—</span></div>
         <strong id="mIntrinsic" class="m-val">—</strong>
         <span id="mUpside" class="m-sub">—</span>
       </article>
       <article class="metric-card">
-        <span class="m-label">Monte Carlo 1Y Median Price</span>
+        <div class="m-top"><span class="m-label">12M Monte Carlo Median</span><span class="meta-tag">1,000 GBM</span></div>
         <strong id="mMcMedian" class="m-val">—</strong>
         <span id="mProbBeat" class="m-sub">—</span>
       </article>
       <article class="metric-card">
-        <span class="m-label">95% 1Y Value-at-Risk (VaR)</span>
+        <div class="m-top"><span class="m-label">95% 1Y Value-at-Risk</span><span id="mSharpeTag" class="meta-tag">—</span></div>
         <strong id="mVar95" class="m-val">—</strong>
         <span id="mMaxDd" class="m-sub">—</span>
       </article>
       <article class="metric-card">
-        <span class="m-label">AI Composite Alpha Score</span>
+        <div class="m-top"><span class="m-label">Composite Alpha Score</span><span id="mRatingBadge" class="rating-pill">—</span></div>
         <strong id="mAlphaScore" class="m-val">—</strong>
-        <span id="mRatingBadge" class="rating-pill">—</span>
+        <span id="mMultiples" class="m-sub">—</span>
       </article>
     </section>
 
-    <!-- Main Grid -->
+    <!-- Main Workspace -->
     <section class="grid-main">
-      <!-- Left Column: Model Inputs -->
+      <!-- Left: Model Inputs -->
       <aside class="card inputs-card">
         <div class="card-head">
-          <h2>Valuation &amp; Risk Parameters</h2>
-          <span class="tag">LIVE ENGINE</span>
+          <h2>Valuation &amp; Risk Drivers</h2>
+          <span class="tag">REAL-TIME</span>
         </div>
 
         <div class="field">
-          <div class="field-top"><label for="price">Current Share Price ($)</label><span id="priceVal" class="pill"></span></div>
+          <div class="field-top"><label for="price">Spot Share Price ($)</label><span id="priceVal" class="pill"></span></div>
           <input type="range" id="price" min="20" max="1000" step="5" />
         </div>
         <div class="field">
@@ -92,12 +96,12 @@
           <input type="range" id="shares" min="0.1" max="25" step="0.1" />
         </div>
         <div class="field">
-          <div class="field-top"><label for="netDebt">Net Debt ($B, negative = net cash)</label><span id="netDebtVal" class="pill"></span></div>
+          <div class="field-top"><label for="netDebt">Net Debt ($B, − = Net Cash)</label><span id="netDebtVal" class="pill"></span></div>
           <input type="range" id="netDebt" min="-60" max="60" step="1" />
         </div>
 
         <hr class="sep" />
-        <h3 class="mini-head">Monte Carlo GBM Parameters</h3>
+        <h3 class="mini-head">Stochastic GBM Risk Inputs</h3>
         <div class="field">
           <div class="field-top"><label for="expReturn">Expected Annual Drift μ (%)</label><span id="expReturnVal" class="pill"></span></div>
           <input type="range" id="expReturn" min="-5" max="35" step="1" />
@@ -108,29 +112,67 @@
         </div>
       </aside>
 
-      <!-- Right Column: Monte Carlo Fan Chart + Sensitivity Heatmap + AI Memo -->
+      <!-- Right: Tabbed Quant Views + Heatmap + Factors -->
       <div class="right-stack">
         <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>1,000-Path Monte Carlo Price Fan (12-Month Horizon)</h2>
-              <p class="card-sub">Geometric Brownian Motion simulation · 5th–95th percentile confidence bands vs. DCF target</p>
+          <div class="tabs-bar">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="mc" role="tab" aria-selected="true">Monte Carlo Fan &amp; Distribution</button>
+              <button class="tab" data-tab="dcf" role="tab" aria-selected="false">5-Year DCF Schedule</button>
+              <button class="tab" data-tab="stress" role="tab" aria-selected="false">Macro Regime Stress Test</button>
             </div>
-            <div class="legend">
+            <div class="legend" id="mcLegend">
               <span><i class="swatch sw-band"></i>5th–95th Band</span>
-              <span><i class="swatch sw-med"></i>Median Path</span>
-              <span><i class="swatch sw-dcf"></i>DCF Intrinsic Target</span>
+              <span><i class="swatch sw-med"></i>Median</span>
+              <span><i class="swatch sw-dcf"></i>DCF Target</span>
             </div>
           </div>
-          <svg id="mcChart" viewBox="0 0 820 285" role="img" aria-label="Monte Carlo equity simulation fan chart"></svg>
+
+          <!-- Tab 1: Monte Carlo Fan + Terminal Histogram -->
+          <div id="tab-mc" class="tab-pane active">
+            <div class="mc-split">
+              <div class="chart-wrap">
+                <svg id="mcChart" viewBox="0 0 600 280" role="img" aria-label="Monte Carlo equity price fan chart"></svg>
+                <div id="mcTooltip" class="tooltip" hidden></div>
+              </div>
+              <div class="chart-wrap">
+                <svg id="histChart" viewBox="0 0 240 280" role="img" aria-label="Terminal 12-month price distribution histogram"></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: 5-Year DCF Schedule -->
+          <div id="tab-dcf" class="tab-pane">
+            <div class="table-scroll">
+              <table id="dcfTable" class="q-table">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th>Projected Revenue</th>
+                    <th>Free Cash Flow</th>
+                    <th>Discount Factor</th>
+                    <th>PV of FCF</th>
+                    <th>% of EV</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 3: Macro Regime Stress Test -->
+          <div id="tab-stress" class="tab-pane">
+            <p class="card-sub" style="margin-bottom:12px">Simultaneous valuation &amp; tail-risk impact across four institutional macroeconomic regimes</p>
+            <div id="stressGrid" class="stress-grid"></div>
+          </div>
         </section>
 
         <div class="two-up">
           <section class="card">
             <div class="card-head">
               <div>
-                <h2>5×5 DCF Sensitivity Heatmap</h2>
-                <p class="card-sub">Implied share price across WACC (rows) vs. Terminal Growth (cols)</p>
+                <h2>5×5 DCF Sensitivity Matrix</h2>
+                <p class="card-sub">Click any cell to lock its WACC &amp; Terminal Growth into the live model</p>
               </div>
             </div>
             <div id="heatmapWrap" class="heatmap-wrap"></div>
@@ -139,8 +181,8 @@
           <section class="card">
             <div class="card-head">
               <div>
-                <h2>AI Multi-Factor Scorecard</h2>
-                <p class="card-sub">Quantitative decomposition across institutional equity factors</p>
+                <h2>Multi-Factor Alpha Scorecard</h2>
+                <p class="card-sub">Institutional decomposition &amp; automated Investment Committee brief</p>
               </div>
             </div>
             <div id="factorBars" class="factor-bars"></div>
@@ -152,7 +194,7 @@
   </main>
 
   <footer class="footer">
-    AlphaLens AI · Built for <strong>FRONTIER//26 (SHIP Buildathon Track)</strong> · Client-side DCF &amp; Stochastic Risk Engine
+    <strong>AlphaLens</strong> · Quantitative Equity Valuation &amp; Stochastic Risk Terminal · Built for FRONTIER//26 (SHIP Buildathon Track)
   </footer>
 
   <script src="app.js"></script>
