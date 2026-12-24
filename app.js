@@ -1,9 +1,23 @@
 const PRESETS = {
-  semi: { name: "NVDA (AI Semiconductors)", peerEvFcf: 34.0, peerEvRev: 14.5, price: 145, revenue: 130, cagr: 24, fcfMargin: 44, wacc: 10.5, tgr: 3.5, shares: 24.5, netDebt: -28, expReturn: 18, vol: 42 },
-  cloud: { name: "MSFT (Enterprise Cloud)", peerEvFcf: 30.5, peerEvRev: 10.2, price: 425, revenue: 255, cagr: 13.5, fcfMargin: 33, wacc: 8.75, tgr: 3.0, shares: 7.4, netDebt: -15, expReturn: 12, vol: 24 },
-  fintech: { name: "ADYEN (Global FinTech)", peerEvFcf: 28.0, peerEvRev: 9.8, price: 155, revenue: 22, cagr: 21, fcfMargin: 38, wacc: 9.75, tgr: 3.25, shares: 0.6, netDebt: -6, expReturn: 15, vol: 34 },
-  luxury: { name: "LVMH (European Luxury)", peerEvFcf: 22.5, peerEvRev: 4.4, price: 680, revenue: 92, cagr: 8.0, fcfMargin: 22, wacc: 8.5, tgr: 2.75, shares: 0.5, netDebt: 14, expReturn: 9, vol: 22 },
+  semi: { name: "NVDA (AI Semiconductors)", peerEvFcf: 34.0, peerEvRev: 14.5, price: 155, revenue: 195, cagr: 22, fcfMargin: 47, wacc: 9.75, tgr: 3.75, shares: 24.4, netDebt: -38, expReturn: 15, vol: 38 },
+  cloud: { name: "MSFT (Enterprise Cloud)", peerEvFcf: 30.5, peerEvRev: 10.2, price: 445, revenue: 285, cagr: 14, fcfMargin: 33, wacc: 8.75, tgr: 3.25, shares: 7.4, netDebt: -25, expReturn: 12, vol: 24 },
+  fintech: { name: "MA (Mastercard FinTech)", peerEvFcf: 31.0, peerEvRev: 14.2, price: 530, revenue: 32, cagr: 13, fcfMargin: 48, wacc: 8.75, tgr: 3.25, shares: 0.92, netDebt: 9, expReturn: 12, vol: 23 },
+  luxury: { name: "LVMH (European Luxury)", peerEvFcf: 22.5, peerEvRev: 4.4, price: 675, revenue: 92, cagr: 7.5, fcfMargin: 16, wacc: 8.75, tgr: 2.75, shares: 0.5, netDebt: 14, expReturn: 9, vol: 22 },
 };
+
+function niceAxis(rawMin, rawMax, ticks = 4) {
+  const span = Math.max(10, rawMax - rawMin);
+  const roughStep = span / ticks;
+  const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const frac = roughStep / pow10;
+  const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10;
+  const step = niceFrac * pow10;
+  const min = Math.max(0, Math.floor(rawMin / step) * step);
+  const max = Math.ceil(rawMax / step) * step;
+  const values = [];
+  for (let v = min; v <= max + step * 0.01; v += step) values.push(Math.round(v));
+  return { min, max, step, values };
+}
 
 const FIELDS = ["price", "revenue", "cagr", "fcfMargin", "wacc", "tgr", "shares", "netDebt", "expReturn", "vol"];
 let state = { ...PRESETS.semi };
@@ -164,8 +178,10 @@ function renderAll() {
     badge.className = "rating-pill rate-sell";
   }
 
-  renderFanChart(mc, dcf.perShare);
-  renderHistogram(mc);
+  const allVals = [...mc.p05, ...mc.p95, dcf.perShare, state.price];
+  const sharedAxis = niceAxis(Math.min(...allVals) * 0.9, Math.max(...allVals) * 1.04, 4);
+  renderFanChart(mc, dcf.perShare, sharedAxis);
+  renderHistogram(mc, sharedAxis);
   renderDcfTable(dcf);
   renderStressGrid(dcf, mc);
   renderHeatmap();
@@ -180,15 +196,14 @@ function renderAll() {
   };
 }
 
-function renderFanChart(mc, dcfTarget) {
+function renderFanChart(mc, dcfTarget, axis) {
   const svg = document.getElementById("mcChart");
   const W = 600, H = 280;
   const padL = 56, padR = 16, padT = 18, padB = 30;
   const plotW = W - padL - padR, plotH = H - padT - padB;
 
-  const allVals = [...mc.p05, ...mc.p95, dcfTarget, state.price];
-  const minV = Math.min(...allVals) * 0.92;
-  const maxV = Math.max(...allVals) * 1.06;
+  const minV = axis.min;
+  const maxV = axis.max;
   const range = Math.max(1, maxV - minV);
   const xOf = (t) => padL + (t / mc.steps) * plotW;
   const yOf = (v) => padT + plotH - ((v - minV) / range) * plotH;
@@ -201,11 +216,10 @@ function renderFanChart(mc, dcfTarget) {
   const linePath = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
 
   let grid = "";
-  for (let g = 0; g <= 4; g++) {
-    const v = minV + (range * g) / 4;
+  for (const v of axis.values) {
     const y = yOf(v);
     grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1e2f29" stroke-dasharray="3,4"/>`;
-    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#849f96" font-size="10.5">$${Math.round(v)}</text>`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#849f96" font-size="10.5">$${v}</text>`;
   }
 
   let xAxis = "";
@@ -266,35 +280,40 @@ function renderFanChart(mc, dcfTarget) {
   });
 }
 
-function renderHistogram(mc) {
+function renderHistogram(mc, axis) {
   const svg = document.getElementById("histChart");
   const W = 240, H = 280;
-  const padL = 44, padR = 10, padT = 22, padB = 30;
+  const padL = 44, padR = 10, padT = 18, padB = 30;
   const plotW = W - padL - padR, plotH = H - padT - padB;
 
-  const lo = mc.finalPrices[Math.floor(0.01 * mc.finalPrices.length)];
-  const hi = mc.finalPrices[Math.floor(0.98 * mc.finalPrices.length)];
+  const lo = axis.min;
+  const hi = axis.max;
+  const range = Math.max(1, hi - lo);
+  const yOf = (v) => padT + plotH - ((v - lo) / range) * plotH;
   const bins = 18;
-  const step = Math.max(1, (hi - lo) / bins);
+  const step = range / bins;
   const counts = new Array(bins).fill(0);
   for (const p of mc.finalPrices) {
+    if (p < lo || p > hi) continue;
     const idx = Math.min(bins - 1, Math.max(0, Math.floor((p - lo) / step)));
     counts[idx]++;
   }
   const maxC = Math.max(1, ...counts);
   const barH = plotH / bins - 2;
 
-  let html = `<text x="${padL}" y="14" fill="#849f96" font-size="10.5" font-weight="700">12M Terminal Distribution</text>`;
+  let html = `<text x="${padL}" y="12" fill="#849f96" font-size="10.5" font-weight="700">12M Terminal Distribution</text>`;
+  for (const v of axis.values) {
+    const y = yOf(v);
+    html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1e2f29" stroke-dasharray="2,3"/>`;
+    html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#849f96" font-size="9.5">$${v}</text>`;
+  }
   counts.forEach((c, i) => {
     const priceMid = lo + (i + 0.5) * step;
     const y = padT + plotH - ((i + 1) / bins) * plotH;
     const w = (c / maxC) * plotW;
     const isTail = priceMid <= mc.p05Final;
     const fill = isTail ? "#fb7185" : priceMid >= state.price ? "#10b981" : "#2dd4bf";
-    html += `<rect x="${padL}" y="${y}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" opacity="${isTail ? 0.85 : 0.65}"/>`;
-    if (i % 4 === 0) {
-      html += `<text x="${padL - 5}" y="${y + barH - 1}" text-anchor="end" fill="#849f96" font-size="9.5">$${Math.round(priceMid)}</text>`;
-    }
+    html += `<rect x="${padL}" y="${y}" width="${w.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" opacity="${isTail ? 0.88 : 0.68}"/>`;
   });
   html += `<text x="${padL + plotW / 2}" y="${H - 9}" text-anchor="middle" fill="#fb7185" font-size="10">Rose = 5% VaR Tail</text>`;
   svg.innerHTML = html;
@@ -324,7 +343,7 @@ function renderDcfTable(dcf) {
     </tr>
     <tr>
       <td><strong>Implied EV / Equity</strong></td>
-      <td colspan="2">EV: <strong>$${dcf.ev.toFixed(2)}B</strong> − Net Debt: $${state.netDebt}B</td>
+      <td colspan="2">EV: <strong>$${dcf.ev.toFixed(2)}B</strong> ${state.netDebt < 0 ? `+ Net Cash: $${Math.abs(state.netDebt)}B` : `− Net Debt: $${state.netDebt}B`}</td>
       <td colspan="2">Equity: <strong>$${dcf.equityVal.toFixed(2)}B</strong></td>
       <td class="pos"><strong>$${dcf.perShare.toFixed(2)}/sh</strong></td>
     </tr>
@@ -492,5 +511,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { PRESETS, FIELDS, computeDCF, computePeerComparison, randn, runMonteCarlo };
+  module.exports = { PRESETS, FIELDS, niceAxis, computeDCF, computePeerComparison, randn, runMonteCarlo };
 }

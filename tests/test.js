@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { PRESETS, FIELDS, computeDCF, computePeerComparison, randn, runMonteCarlo } = require("../app.js");
+const { PRESETS, FIELDS, niceAxis, computeDCF, computePeerComparison, randn, runMonteCarlo } = require("../app.js");
 
 let passed = 0;
 function test(name, fn) {
@@ -90,6 +90,23 @@ test("computePeerComparison computes finite spreads against sector peer benchmar
     assert.ok(Number.isFinite(comps.revSpreadPct), `${key} Rev spread finite`);
     assert.ok(dcf.evRev > 0, `${key} EV/Rev positive`);
   }
+});
+
+test("all 4 FY2026 presets are realistically calibrated within [-15%, +25%] of spot price", () => {
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    const dcf = computeDCF(preset);
+    const upsidePct = ((dcf.perShare - preset.price) / preset.price) * 100;
+    assert.ok(
+      upsidePct >= -15 && upsidePct <= 25,
+      `${key} DCF calibration unrealistic: intrinsic=$${dcf.perShare.toFixed(2)} vs spot=$${preset.price} (${upsidePct.toFixed(1)}%)`
+    );
+  }
+});
+
+test("niceAxis returns clean round dollar ticks covering [min, max]", () => {
+  const ax = niceAxis(67, 354, 4);
+  assert.ok(ax.min <= 67 && ax.max >= 354);
+  assert.ok(ax.step % 25 === 0, `Expected clean step, got ${ax.step}`);
 });
 
 console.log(`\nAll ${passed} AlphaLens tests passed!`);
