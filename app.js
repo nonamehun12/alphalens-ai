@@ -1,7 +1,7 @@
 const PRESETS = {
-  semi: { name: "NVDA (AI Semiconductors)", peerEvFcf: 34.0, peerEvRev: 14.5, price: 155, revenue: 195, cagr: 22, fcfMargin: 47, wacc: 9.75, tgr: 3.75, shares: 24.4, netDebt: -38, expReturn: 15, vol: 38 },
-  cloud: { name: "MSFT (Enterprise Cloud)", peerEvFcf: 30.5, peerEvRev: 10.2, price: 445, revenue: 285, cagr: 14, fcfMargin: 33, wacc: 8.75, tgr: 3.25, shares: 7.4, netDebt: -25, expReturn: 12, vol: 24 },
-  fintech: { name: "MA (Mastercard FinTech)", peerEvFcf: 31.0, peerEvRev: 14.2, price: 530, revenue: 32, cagr: 13, fcfMargin: 48, wacc: 8.75, tgr: 3.25, shares: 0.92, netDebt: 9, expReturn: 12, vol: 23 },
+  semi: { name: "NVDA (AI Semiconductors)", peerEvFcf: 34.0, peerEvRev: 14.5, price: 135, revenue: 215, cagr: 22, fcfMargin: 47, wacc: 9.75, tgr: 3.75, shares: 24.4, netDebt: -38, expReturn: 15, vol: 36 },
+  cloud: { name: "MSFT (Enterprise Cloud)", peerEvFcf: 30.5, peerEvRev: 10.2, price: 400, revenue: 295, cagr: 14, fcfMargin: 33, wacc: 8.75, tgr: 3.25, shares: 7.4, netDebt: -25, expReturn: 12, vol: 24 },
+  fintech: { name: "MA (Mastercard FinTech)", peerEvFcf: 31.0, peerEvRev: 14.2, price: 460, revenue: 35, cagr: 13, fcfMargin: 48, wacc: 8.75, tgr: 3.25, shares: 0.92, netDebt: 9, expReturn: 12, vol: 23 },
   luxury: { name: "LVMH (European Luxury)", peerEvFcf: 22.5, peerEvRev: 4.4, price: 675, revenue: 92, cagr: 7.5, fcfMargin: 16, wacc: 8.75, tgr: 2.75, shares: 0.5, netDebt: 14, expReturn: 9, vol: 22 },
 };
 
