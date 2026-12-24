@@ -1,8 +1,8 @@
 const PRESETS = {
-  semi: { name: "AI Semiconductor Leader", price: 145, revenue: 130, cagr: 24, fcfMargin: 44, wacc: 10.5, tgr: 3.5, shares: 24.5, netDebt: -28, expReturn: 18, vol: 42 },
-  cloud: { name: "Enterprise Cloud Compounder", price: 425, revenue: 255, cagr: 13.5, fcfMargin: 33, wacc: 8.75, tgr: 3.0, shares: 7.4, netDebt: -15, expReturn: 12, vol: 24 },
-  fintech: { name: "Global Payments FinTech", price: 155, revenue: 22, cagr: 21, fcfMargin: 38, wacc: 9.75, tgr: 3.25, shares: 0.6, netDebt: -6, expReturn: 15, vol: 34 },
-  luxury: { name: "European Luxury House", price: 680, revenue: 92, cagr: 8.0, fcfMargin: 22, wacc: 8.5, tgr: 2.75, shares: 0.5, netDebt: 14, expReturn: 9, vol: 22 },
+  semi: { name: "NVDA (AI Semiconductors)", peerEvFcf: 34.0, peerEvRev: 14.5, price: 145, revenue: 130, cagr: 24, fcfMargin: 44, wacc: 10.5, tgr: 3.5, shares: 24.5, netDebt: -28, expReturn: 18, vol: 42 },
+  cloud: { name: "MSFT (Enterprise Cloud)", peerEvFcf: 30.5, peerEvRev: 10.2, price: 425, revenue: 255, cagr: 13.5, fcfMargin: 33, wacc: 8.75, tgr: 3.0, shares: 7.4, netDebt: -15, expReturn: 12, vol: 24 },
+  fintech: { name: "ADYEN (Global FinTech)", peerEvFcf: 28.0, peerEvRev: 9.8, price: 155, revenue: 22, cagr: 21, fcfMargin: 38, wacc: 9.75, tgr: 3.25, shares: 0.6, netDebt: -6, expReturn: 15, vol: 34 },
+  luxury: { name: "LVMH (European Luxury)", peerEvFcf: 22.5, peerEvRev: 4.4, price: 680, revenue: 92, cagr: 8.0, fcfMargin: 22, wacc: 8.5, tgr: 2.75, shares: 0.5, netDebt: 14, expReturn: 9, vol: 22 },
 };
 
 const FIELDS = ["price", "revenue", "cagr", "fcfMargin", "wacc", "tgr", "shares", "netDebt", "expReturn", "vol"];
@@ -34,8 +34,26 @@ function computeDCF(params, overrideWacc = null, overrideTgr = null) {
   const equityVal = Math.max(0, ev - params.netDebt);
   const perShare = equityVal / Math.max(0.05, params.shares);
   const evFcf = ev / Math.max(0.01, years[0].fcf);
+  const evRev = ev / Math.max(0.01, years[0].rev);
 
-  return { years, pvFcf, terminalVal, pvTerminal, ev, equityVal, perShare, evFcf };
+  return { years, pvFcf, terminalVal, pvTerminal, ev, equityVal, perShare, evFcf, evRev };
+}
+
+function computePeerComparison(dcf, params) {
+  const peerFcf = params.peerEvFcf || 28.0;
+  const peerRev = params.peerEvRev || 10.0;
+  const fcfSpreadPct = ((dcf.evFcf - peerFcf) / peerFcf) * 100;
+  const revSpreadPct = ((dcf.evRev - peerRev) / peerRev) * 100;
+  return { peerFcf, peerRev, fcfSpreadPct, revSpreadPct };
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => { t.hidden = true; }, 2600);
 }
 
 function randn() {
@@ -312,6 +330,24 @@ function renderDcfTable(dcf) {
     </tr>
   `);
   tbody.innerHTML = rows.join("");
+  const comps = computePeerComparison(dcf, state);
+  const peerEl = document.getElementById("peerComps");
+  if (peerEl) {
+    peerEl.innerHTML = `
+      <div class="peer-card">
+        <span class="peer-lbl">Implied EV / NTM FCF vs. Peers</span>
+        <strong class="peer-val">${dcf.evFcf.toFixed(1)}x <span class="${comps.fcfSpreadPct <= 0 ? "pos" : "neg"}">(${comps.fcfSpreadPct >= 0 ? "+" : ""}${comps.fcfSpreadPct.toFixed(1)}% vs ${comps.peerFcf.toFixed(1)}x)</span></strong>
+      </div>
+      <div class="peer-card">
+        <span class="peer-lbl">Implied EV / NTM Rev vs. Peers</span>
+        <strong class="peer-val">${dcf.evRev.toFixed(1)}x <span class="${comps.revSpreadPct <= 0 ? "pos" : "neg"}">(${comps.revSpreadPct >= 0 ? "+" : ""}${comps.revSpreadPct.toFixed(1)}% vs ${comps.peerRev.toFixed(1)}x)</span></strong>
+      </div>
+      <div class="peer-card">
+        <span class="peer-lbl">Terminal Value Share of EV</span>
+        <strong class="peer-val">${((dcf.pvTerminal / dcf.ev) * 100).toFixed(1)}% <span class="m-sub">(5Y FCF: ${((dcf.pvFcf / dcf.ev) * 100).toFixed(1)}%)</span></strong>
+      </div>
+    `;
+  }
 }
 
 function renderStressGrid(baseDcf, baseMc) {
@@ -383,6 +419,7 @@ function renderHeatmap() {
       state.tgr = Number(td.dataset.tgr);
       syncUI();
       renderAll();
+      showToast(`Applied WACC ${state.wacc.toFixed(2)}% / TGR ${state.tgr.toFixed(2)}% from matrix`);
     });
   });
 }
@@ -434,9 +471,7 @@ function initApp() {
 
   document.getElementById("copyMemoBtn").addEventListener("click", () => {
     navigator.clipboard?.writeText(document.getElementById("aiMemo").innerText);
-    const btn = document.getElementById("copyMemoBtn");
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = "Copy IC Memo"), 1400);
+    showToast("Copied Investment Committee Memo to clipboard");
   });
 
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -445,6 +480,7 @@ function initApp() {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(lastOutput, null, 2)], { type: "application/json" }));
     a.download = "alphalens-quant-model.json";
     a.click();
+    showToast("Exported alphalens-quant-model.json");
   });
 
   syncUI();
@@ -456,5 +492,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { PRESETS, FIELDS, computeDCF, randn, runMonteCarlo };
+  module.exports = { PRESETS, FIELDS, computeDCF, computePeerComparison, randn, runMonteCarlo };
 }

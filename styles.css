@@ -172,6 +172,41 @@ svg { width: 100%; height: auto; display: block; }
 .pos { color: var(--emerald); font-weight: 600; }
 .neg { color: var(--rose); font-weight: 600; }
 
+.peer-comps {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.peer-card {
+  background: var(--card-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.peer-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+.peer-val { font-size: 14.5px; font-weight: 800; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 22px;
+  background: #07110d;
+  color: #ecfdf5;
+  border: 1px solid var(--emerald);
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  z-index: 50;
+}
+
 .footer {
   text-align: center; padding: 15px; font-size: 12px; color: var(--muted);
   border-top: 1px solid var(--border); background: var(--card);

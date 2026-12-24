@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { PRESETS, FIELDS, computeDCF, randn, runMonteCarlo } = require("../app.js");
+const { PRESETS, FIELDS, computeDCF, computePeerComparison, randn, runMonteCarlo } = require("../app.js");
 
 let passed = 0;
 function test(name, fn) {
@@ -80,6 +80,16 @@ test("cache-busted asset links and logo exist", () => {
   assert.ok(html.includes("styles.css?v="));
   assert.ok(html.includes("app.js?v="));
   assert.ok(fs.existsSync(path.join(__dirname, "../logo.svg")));
+});
+
+test("computePeerComparison computes finite spreads against sector peer benchmarks", () => {
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    const dcf = computeDCF(preset);
+    const comps = computePeerComparison(dcf, preset);
+    assert.ok(Number.isFinite(comps.fcfSpreadPct), `${key} FCF spread finite`);
+    assert.ok(Number.isFinite(comps.revSpreadPct), `${key} Rev spread finite`);
+    assert.ok(dcf.evRev > 0, `${key} EV/Rev positive`);
+  }
 });
 
 console.log(`\nAll ${passed} AlphaLens tests passed!`);
