@@ -404,48 +404,57 @@ function renderFactorsAndMemo({ valueScore, growthScore, qualityScore, riskAdjSc
   `;
 }
 
-// Listeners
-FIELDS.forEach((k) => {
-  document.getElementById(k).addEventListener("input", (e) => {
-    state[k] = Number(e.target.value);
+function initApp() {
+  FIELDS.forEach((k) => {
+    document.getElementById(k).addEventListener("input", (e) => {
+      state[k] = Number(e.target.value);
+      syncUI();
+      renderAll();
+    });
+  });
+
+  document.getElementById("companyPreset").addEventListener("change", (e) => {
+    state = { ...PRESETS[e.target.value] };
     syncUI();
     renderAll();
   });
-});
 
-document.getElementById("companyPreset").addEventListener("change", (e) => {
-  state = { ...PRESETS[e.target.value] };
+  document.getElementById("rerunMcBtn").addEventListener("click", () => renderAll());
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+      document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      document.getElementById("mcLegend").style.display = btn.dataset.tab === "mc" ? "flex" : "none";
+    });
+  });
+
+  document.getElementById("copyMemoBtn").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.getElementById("aiMemo").innerText);
+    const btn = document.getElementById("copyMemoBtn");
+    btn.textContent = "Copied!";
+    setTimeout(() => (btn.textContent = "Copy IC Memo"), 1400);
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    if (!lastOutput) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(lastOutput, null, 2)], { type: "application/json" }));
+    a.download = "alphalens-quant-model.json";
+    a.click();
+  });
+
   syncUI();
   renderAll();
-});
+}
 
-document.getElementById("rerunMcBtn").addEventListener("click", () => renderAll());
+if (typeof document !== "undefined") {
+  initApp();
+}
 
-document.querySelectorAll(".tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((b) => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
-    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-    document.getElementById("mcLegend").style.display = btn.dataset.tab === "mc" ? "flex" : "none";
-  });
-});
-
-document.getElementById("copyMemoBtn").addEventListener("click", () => {
-  navigator.clipboard?.writeText(document.getElementById("aiMemo").innerText);
-  const btn = document.getElementById("copyMemoBtn");
-  btn.textContent = "Copied!";
-  setTimeout(() => (btn.textContent = "Copy IC Memo"), 1400);
-});
-
-document.getElementById("exportJsonBtn").addEventListener("click", () => {
-  if (!lastOutput) return;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(lastOutput, null, 2)], { type: "application/json" }));
-  a.download = "alphalens-quant-model.json";
-  a.click();
-});
-
-syncUI();
-renderAll();
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { PRESETS, FIELDS, computeDCF, randn, runMonteCarlo };
+}
